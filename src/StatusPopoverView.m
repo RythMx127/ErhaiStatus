@@ -1991,7 +1991,7 @@ static NSBitmapImageRep *bitmap(NSSize size, CGFloat scale) {
                       secondary:(double)mem.compressedBytes / (double)mem.totalBytes];
     }
     setText(_memPctLabel, valid ? ErhaiPercent(mem.usedPercent) : @"--");
-    setText(_memUsedLabel, valid ? ErhaiRatio(ErhaiGiB(mem.usedBytes), ErhaiGiB(mem.totalBytes), @"GB") : @"--");
+    setText(_memUsedLabel, valid ? ErhaiRatio(ErhaiMemoryGB(mem.usedBytes), ErhaiMemoryGB(mem.totalBytes), @"GB") : @"--");
     if (setText(_memPressureLabel, pressureText(level)) && !_computeRow.hidden) [self layoutComputeRow];
 
     BOOL reshape = [_memDetail setValue:valid ? ErhaiBytes(mem.appBytes) : @"--" ofRow:_memAppRow];
@@ -2175,8 +2175,8 @@ static NSBitmapImageRep *bitmap(NSSize size, CGFloat scale) {
     if (details.brightnessValid) [display addObject:[NSString stringWithFormat:L(@"panel.hw.val.brightness"),
                                                      ErhaiPercent(details.brightnessPct)]];
     reshape |= [_hwDetail setValue:display.count ? ErhaiJoin(display) : @"--" ofRow:_hwDisplayRow];
-    reshape |= [_hwDetail setValue:details.storageValid ? ErhaiRatio(ErhaiGiB(details.storageUsedBytes),
-                                                                     ErhaiGiB(details.storageTotalBytes), @"GB")
+    reshape |= [_hwDetail setValue:details.storageValid ? ErhaiRatio(ErhaiStorageGB(details.storageUsedBytes),
+                                                                     ErhaiStorageGB(details.storageTotalBytes), @"GB")
                                                         : @"--"
                              ofRow:_hwStorageRow];
     reshape |= [_hwDetail setValue:details.uptimeSeconds ? ErhaiDuration(details.uptimeSeconds) : @"--"

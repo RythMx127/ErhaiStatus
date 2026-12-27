@@ -288,12 +288,15 @@ static inline NSString *ErhaiMHz(double mhz) {
     return [NSString stringWithFormat:@"%.0f", mhz];
 }
 
-/* GiB without a unit: whole numbers and values from 100 up without a decimal, so 127.9 of 128 reads "128 / 128". */
-static inline NSString *ErhaiGiB(uint64_t bytes) {
-    double gb = (double)bytes / (1024.0 * 1024.0 * 1024.0);
-    BOOL whole = gb >= 99.95 || fabs(gb - round(gb)) < 0.05;
-    return [NSString stringWithFormat:whole ? @"%.0f" : @"%.1f", gb];
+/* Gigabytes without a unit: whole numbers and values from 100 up without a decimal, so 127.9 of 128 reads "128 / 128". */
+static inline NSString *ErhaiGiga(double value) {
+    BOOL whole = value >= 99.95 || fabs(value - round(value)) < 0.05;
+    return [NSString stringWithFormat:whole ? @"%.0f" : @"%.1f", value];
 }
+
+// macOS counts memory in powers of 1024 and storage in powers of 1000, and writes GB for both.
+static inline NSString *ErhaiMemoryGB(uint64_t bytes) { return ErhaiGiga((double)bytes / (1024.0 * 1024.0 * 1024.0)); }
+static inline NSString *ErhaiStorageGB(uint64_t bytes) { return ErhaiGiga((double)bytes / 1e9); }
 
 static inline NSString *ErhaiBytes(uint64_t bytes) {
     const double kib = 1024.0, mib = kib * 1024.0, gib = mib * 1024.0;

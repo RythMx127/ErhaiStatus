@@ -3,6 +3,10 @@
 
 [中文](CHANGELOG.md)
 
+## 1.2.1
+
+- Storage is shown in powers of 1000, as System Settings does. It was in powers of 1024, so 474.5 GB read 442 GB. Memory stays in powers of 1024, as in Activity Monitor.
+
 ## 1.2.0
 
 2026-12-26
