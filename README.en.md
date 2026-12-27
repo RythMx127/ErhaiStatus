@@ -37,6 +37,12 @@ A lightweight macOS menu bar system monitor with quick controls.
 
 ## Screenshots
 
+**On the OnePlus Pad 2 Pro**: [onepluspad-2pro-macos](https://github.com/yzddmr6/onepluspad-2pro-macos) includes ErhaiStatus and the profile of this tablet.
+
+| The panel | With every parameter |
+| :---: | :---: |
+| <a href="docs/images/desktop.en.jpg"><img src="docs/images/desktop.en.jpg" width="400" alt="The panel on the tablet's desktop"></a> | <a href="docs/images/desktop-expanded.en.jpg"><img src="docs/images/desktop-expanded.en.jpg" width="400" alt="The panel with every parameter on the tablet's desktop"></a> |
+
 **Menu bar**: CPU, memory, network throughput and charging power; the bolt is filled while fast charging.
 
 <picture>
@@ -62,7 +68,7 @@ A lightweight macOS menu bar system monitor with quick controls.
 
 <img src="docs/images/mac-expanded-light.en.png" width="408" alt="The panel on a Mac">
 
-The screenshots show fixed sample data.
+Apart from the two of the tablet's desktop, the screenshots show fixed sample data.
 
 ## Installation
 

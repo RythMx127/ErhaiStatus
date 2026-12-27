@@ -37,6 +37,12 @@
 
 ## 截图
 
+**在一加平板 2 Pro 上**：[onepluspad-2pro-macos](https://github.com/yzddmr6/onepluspad-2pro-macos) 自带 ErhaiStatus 和这台平板的设备配置。
+
+| 面板 | 展开全部参数 |
+| :---: | :---: |
+| <a href="docs/images/desktop.zh-Hans.jpg"><img src="docs/images/desktop.zh-Hans.jpg" width="400" alt="平板桌面上的面板"></a> | <a href="docs/images/desktop-expanded.zh-Hans.jpg"><img src="docs/images/desktop-expanded.zh-Hans.jpg" width="400" alt="平板桌面上展开全部参数的面板"></a> |
+
 **菜单栏**：CPU、内存、网速和充电功率，快充时闪电图标变为实心。
 
 <picture>
@@ -62,7 +68,7 @@
 
 <img src="docs/images/mac-expanded-light.zh-Hans.png" width="408" alt="普通 Mac 上的面板">
 
-截图中的数据是固定的示例数据。
+除平板桌面上的两张外，截图中的数据是固定的示例数据。
 
 ## 安装
 
