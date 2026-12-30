@@ -1,8 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: BSD-2-Clause-Patent
-# Runs every test: the formatting and version tests, the localization check, and the popover test in English and in
-# Chinese against the example profile. SDK is a macOS SDK and CC its clang, as for build.py; OUT holds what the tests
-# build (default build/tests).
+# Runs every test: the formatting and version tests, the localization check, the menu bar renderer test, and the
+# popover test in English and in Chinese against the example profile. SDK is a macOS SDK and CC its clang, as for
+# build.py; OUT holds what the tests build (default build/tests).
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 out=${OUT:-$root/build/tests}
@@ -15,6 +15,10 @@ for test in format_test version_test; do
 done
 
 python3 "$root/tests/localization_test.py"
+
+"${c[@]}" -fobjc-arc -fsanitize=address,undefined -fno-sanitize-recover=all "$root/tests/menubar_test.m" "$root/src/MenuBarRenderer.m" \
+    -framework AppKit -framework Foundation -framework CoreGraphics -o "$out/menubar_test"
+"$out/menubar_test"
 
 "${c[@]}" -fobjc-arc "$root/tests/popover_test.m" "$root"/src/{StatusPopoverView,Controls,Prefs,Profile,Registry,SystemMetrics}.m \
     -framework AppKit -framework Foundation -framework CoreGraphics -framework QuartzCore -framework IOKit \
