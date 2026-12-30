@@ -10,6 +10,7 @@ static const CGFloat kBarHeight       = 22.0;
 static const CGFloat kOuterMarginX    = 4.0;
 static const CGFloat kItemGapX        = 11.0;
 static const CGFloat kIconTextGapX    = 4.0;
+static const CGFloat kNetIconTextGapX = 3.0;
 static const CGFloat kNetDualColWidth = 64.0;
 
 // What the power item shows: the charger's input while plugged in, else the system's draw.
@@ -26,6 +27,14 @@ static NSImage *makeBarSymbol(NSString *name, CGFloat ptSize, NSFontWeight weigh
     return img;
 }
 
+static CGFloat maxTextWidth(NSArray<NSString *> *samples, NSDictionary<NSAttributedStringKey, id> *attrs) {
+    CGFloat w = 0.0;
+    for (NSString *s in samples) {
+        w = MAX(w, ceil([s sizeWithAttributes:attrs].width));
+    }
+    return w;
+}
+
 @implementation ErhaiMenuBarRenderer {
     NSFont *_barFont;
     NSFont *_netDualFont;
@@ -36,9 +45,14 @@ static NSImage *makeBarSymbol(NSString *name, CGFloat ptSize, NSFontWeight weigh
     NSImage *_boltIcon;
     NSImage *_boltFastIcon;
     NSImage *_gaugeIcon;
-    // The least width of each value, so the items do not jitter as digits change.
+    // Reserved icon and value widths so steady-state updates keep a constant status item length.
+    CGFloat _cpuIconW;
+    CGFloat _memIconW;
+    CGFloat _netIconW;
+    CGFloat _pwrIconW;
     CGFloat _pctW;
     CGFloat _netW;
+    CGFloat _netDualW;
     CGFloat _powerW;
     CGFloat _lineH;
 }
@@ -58,10 +72,21 @@ static NSImage *makeBarSymbol(NSString *name, CGFloat ptSize, NSFontWeight weigh
     _boltFastIcon = makeBarSymbol(@"bolt.fill", barSize, NSFontWeightRegular, NSImageSymbolScaleMedium);
     _gaugeIcon = makeBarSymbol(@"gauge.with.dots.needle.33percent", barSize, NSFontWeightRegular,
                                NSImageSymbolScaleMedium);
-    NSDictionary *attrs = @{ NSFontAttributeName: _barFont };
-    _pctW = ceil([@"99%" sizeWithAttributes:attrs].width);
-    _netW = ceil([@"0.0 MB/s" sizeWithAttributes:attrs].width);
-    _powerW = ceil([@"9.9 W" sizeWithAttributes:attrs].width);
+    _cpuIconW = ceil(_cpuIcon.size.width);
+    _memIconW = ceil(_memIcon.size.width);
+    _netIconW = MAX(ceil(_netDownIcon.size.width), ceil(_netUpIcon.size.width));
+    _pwrIconW = MAX(ceil(_boltIcon.size.width), ceil(_boltFastIcon.size.width));
+
+    NSDictionary<NSAttributedStringKey, id> *attrs = @{ NSFontAttributeName: _barFont };
+    _pctW = maxTextWidth(@[@"--", @"100%"], attrs);
+    _netW = maxTextWidth(@[@"999 KB/s", @"99.9 MB/s", @"1023 MB/s", @"9.99 GB/s"], attrs);
+    _powerW = maxTextWidth(@[@"--", @"9.9 W", @"100 W"], attrs);
+    NSDictionary<NSAttributedStringKey, id> *dualAttrs = @{ NSFontAttributeName: _netDualFont };
+    _netDualW = MAX(kNetDualColWidth,
+                    maxTextWidth(@[@"↑ 999 KB/s", @"↓ 999 KB/s",
+                                   @"↑ 99.9 MB/s", @"↓ 99.9 MB/s",
+                                   @"↑ 1023 MB/s", @"↓ 1023 MB/s",
+                                   @"↑ 9.99 GB/s", @"↓ 9.99 GB/s"], dualAttrs));
     _lineH = [@"99%" sizeWithAttributes:attrs].height;
     return self;
 }
@@ -192,14 +217,27 @@ static CGImageRef _Nullable createOffscreenBarImage(
     BOOL rxIdle = (strcmp(rxBuf, "0 KB/s") == 0);
     BOOL txIdle = (strcmp(txBuf, "0 KB/s") == 0);
 
-    CGFloat cpuIconW = ceil(_cpuIcon.size.width);
+    CGFloat cpuIconW = _cpuIconW;
     CGFloat cpuSlotW = cpuIconW + kIconTextGapX + MAX(ceil([cpuStr sizeWithAttributes:valAttrs].width), _pctW);
-    CGFloat memIconW = ceil(_memIcon.size.width);
+    CGFloat memIconW = _memIconW;
     CGFloat memSlotW = memIconW + kIconTextGapX + MAX(ceil([memStr sizeWithAttributes:valAttrs].width), _pctW);
-    CGFloat netIconW = ceil(netIcon.size.width);
-    CGFloat netSlotW = dual ? kNetDualColWidth
-                            : netIconW + 3.0 + MAX(ceil([singleNetText sizeWithAttributes:valAttrs].width), _netW);
-    CGFloat pwrIconW = ceil(pwrIcon.size.width);
+    CGFloat netIconW = _netIconW;
+    NSString *upLine = nil;
+    NSString *dnLine = nil;
+    CGFloat netSlotW = 0.0;
+    if (showNet) {
+        if (dual) {
+            upLine = [NSString stringWithFormat:@"↑ %@", txText];
+            dnLine = [NSString stringWithFormat:@"↓ %@", rxText];
+            NSDictionary<NSAttributedStringKey, id> *dualMeasureAttrs = @{ NSFontAttributeName: _netDualFont };
+            CGFloat dualTextW = MAX(ceil([upLine sizeWithAttributes:dualMeasureAttrs].width),
+                                    ceil([dnLine sizeWithAttributes:dualMeasureAttrs].width));
+            netSlotW = MAX(dualTextW, _netDualW);
+        } else {
+            netSlotW = netIconW + kNetIconTextGapX + MAX(ceil([singleNetText sizeWithAttributes:valAttrs].width), _netW);
+        }
+    }
+    CGFloat pwrIconW = _pwrIconW;
     CGFloat pwrSlotW = pwrIconW + kIconTextGapX + MAX(ceil([pwrStr sizeWithAttributes:valAttrs].width), _powerW);
 
     CGFloat totalX = kOuterMarginX;
@@ -233,14 +271,17 @@ static CGImageRef _Nullable createOffscreenBarImage(
         CGFloat x = kOuterMarginX;
         unsigned drawn = 0;
 
+        // Right-align each icon+value pair inside its reserved slot (matching dual-row mode)
+        // so icons stay paired with their readings and the trailing edge stays flush.
         void (^drawIconText)(CGFloat, NSImage *, CGFloat, CGFloat, NSString *, CGFloat) =
             ^(CGFloat slotX, NSImage *icon, CGFloat iconW, CGFloat gap, NSString *val, CGFloat slotRight) {
                 NSSize isz = icon.size;
-                drawTintedIcon(cgCtx, icon, CGRectMake(slotX, (kBarHeight - isz.height) * 0.5, isz.width, isz.height), fgCG);
-                CGFloat vx = slotX + iconW + gap;
                 NSSize vsz = [val sizeWithAttributes:drawAttrs];
-                CGFloat rightEdge = MAX(vx + vsz.width, slotRight);
-                [val drawAtPoint:NSMakePoint(rightEdge - vsz.width, textY) withAttributes:drawAttrs];
+                CGFloat textX = MAX(slotX + iconW + gap, slotRight - vsz.width);
+                CGFloat iconBoxX = textX - gap - iconW;
+                CGFloat ix = iconBoxX + (iconW - isz.width) * 0.5;
+                drawTintedIcon(cgCtx, icon, CGRectMake(ix, (kBarHeight - isz.height) * 0.5, isz.width, isz.height), fgCG);
+                [val drawAtPoint:NSMakePoint(textX, textY) withAttributes:drawAttrs];
             };
 
         if (showCpu) {
@@ -256,9 +297,7 @@ static CGImageRef _Nullable createOffscreenBarImage(
         if (showNet) {
             if (drawn++) x += kItemGapX;
             if (dual) {
-                CGFloat rightEdge = x + kNetDualColWidth;
-                NSString *upLine = [NSString stringWithFormat:@"↑ %@", txText];
-                NSString *dnLine = [NSString stringWithFormat:@"↓ %@", rxText];
+                CGFloat rightEdge = x + netSlotW;
                 NSDictionary<NSAttributedStringKey, id> *upAttr = txIdle ? netDualIdleAttrs : netDualAttrs;
                 NSDictionary<NSAttributedStringKey, id> *dnAttr = rxIdle ? netDualIdleAttrs : netDualAttrs;
                 NSSize upSz = [upLine sizeWithAttributes:upAttr];
@@ -266,7 +305,7 @@ static CGImageRef _Nullable createOffscreenBarImage(
                 [upLine drawAtPoint:NSMakePoint(rightEdge - upSz.width, 1.0) withAttributes:upAttr];
                 [dnLine drawAtPoint:NSMakePoint(rightEdge - dnSz.width, 11.0) withAttributes:dnAttr];
             } else {
-                drawIconText(x, netIcon, netIconW, 3.0, singleNetText, x + netSlotW);
+                drawIconText(x, netIcon, netIconW, kNetIconTextGapX, singleNetText, x + netSlotW);
             }
             x += netSlotW;
         }
